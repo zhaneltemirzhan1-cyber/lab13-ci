@@ -1,0 +1,56 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Find test project
+        id: find_proj
+        run: |
+          PROJ=$(find . -maxdepth 4 -name "*.Tests.csproj" | head -n 1)
+          if [ -z "$PROJ" ]; then
+            PROJ=$(find . -maxdepth 4 -name "*.csproj" | head -n 1)
+          fi
+          echo "Found project: $PROJ"
+          echo "proj=$PROJ" >> "$GITHUB_OUTPUT"
+
+      - name: Restore dependencies
+        run: dotnet restore "${{ steps.find_proj.outputs.proj }}"
+
+      - name: Build project
+        run: dotnet build "${{ steps.find_proj.outputs.proj }}" --no-restore
+
+      - name: Run Smoke tests
+        run: >
+          dotnet test "${{ steps.find_proj.outputs.proj }}"
+          --no-build
+          --filter "Category=Smoke"
+          --verbosity normal
+
+      - name: Run Regression tests with Coverlet
+        run: >
+          dotnet test "${{ steps.find_proj.outputs.proj }}"
+          --no-build
+          --filter "Category=Regression"
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+          --verbosity normal
+
+      - name: Upload Coverlet artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: ./TestResults/**/coverage.cobertura.xml
