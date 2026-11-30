@@ -1,0 +1,44 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet restore
+      - run: dotnet build --no-restore
+      - run: dotnet test --no-build --filter "Category=Smoke" --verbosity normal
+      - run: dotnet test --no-build --filter "Category=Regression" --collect:"XPlat Code Coverage" --results-directory ./TestResults --verbosity normal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: ./TestResults/**/coverage.cobertura.xml
+```[cite: 1]
+
+После сохранения 4-го файла откройте вкладку **Actions** на GitHub — первый запуск должен пройти **зелёным**[cite: 1].
+
+---
+
+### Шаг 3. Сделайте «падение» (регрессию) за 30 секунд
+1. Откройте `src/Calculator.cs` и нажмите значок карандаша (**Edit this file**).
+2. В строке `Subtract` замените `a - b` на `a + b` и нажмите **Commit changes**.
+3. Перейдите во вкладку **Actions** — конвейер упадёт (**красный крестик**). Откройте лог, посмотрите упавший тест и сделайте **скриншот неуспешного запуска**[cite: 1].
+
+---
+
+### Шаг 4. Почините, добавьте регрессионный тест и получите зелёный статус
+1. В `src/Calculator.cs` верните `a - b` и сохраните.
+2. В `tests/CalculatorTests.cs` добавьте ещё один тест с `[Category("Regression")]`:
+   ```csharp
+   [Test]
+   [Category("Regression")]
+   public void Subtract_RegressionCheck_ReturnsExpected()
+   {
+       Assert.That(Calculator.Subtract(5, 2), Is.EqualTo(3));
+   }
