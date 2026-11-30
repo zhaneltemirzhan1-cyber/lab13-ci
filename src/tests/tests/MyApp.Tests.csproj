@@ -13,38 +13,3 @@
   </ItemGroup>
 
 </Project>
-```[cite: 2, 8]
-
-2. Создайте новый файл `src/tests/tests/CalculatorTests.cs` (**Add file → Create new file**) с кодом калькулятора и тестами (`Smoke` и `Regression`):
-
-```csharp
-using NUnit.Framework;
-
-namespace MyApp;
-
-public static class Calculator
-{
-    public static int Add(int a, int b) => a + b;
-    public static int Subtract(int a, int b) => a - b;
-}
-
-namespace MyApp.Tests;
-
-[TestFixture]
-public class CalculatorTests
-{
-    [Test]
-    [Category("Smoke")]
-    [Category("Regression")]
-    public void Add_ReturnsSum()
-    {
-        Assert.That(Calculator.Add(2, 3), Is.EqualTo(5));
-    }
-
-    [Test]
-    [Category("Regression")]
-    public void Subtract_ReturnsDifference()
-    {
-        Assert.That(Calculator.Subtract(10, 4), Is.EqualTo(6));
-    }
-}
